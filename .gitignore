@@ -1,0 +1,9 @@
+# PyInstaller çıktıları
+*.exe
+build/
+dist/
+*.spec
+__pycache__/
+
+# Log dosyaları
+*.txt

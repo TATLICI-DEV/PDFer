@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDFer</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Dependencies via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Our Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Drag & Drop Global Overlay -->
+    <div id="drop-overlay" class="hidden">
+        <div class="drop-content">
+            <i data-lucide="upload-cloud" class="icon-xl"></i>
+            <h2>PDF'leri içe aktarmak için buraya bırakın</h2>
+        </div>
+    </div>
+
+    <!-- Main Application Shell -->
+    <div id="app-shell">
+        
+        <!-- --- SIDEBAR --- -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <i data-lucide="book-open"></i>
+                    <span>PDFer</span>
+                </div>
+                <button class="icon-button" id="sidebar-toggle" title="Kenar Çubuğu">
+                    <i data-lucide="layout-sidebar"></i>
+                </button>
+            </div>
+            
+            <div class="sidebar-scrollable">
+                <div class="nav-section">
+                    <ul class="nav-links">
+                        <li class="active" data-view="dashboard" id="nav-all">
+                            <i data-lucide="home"></i> Tüm PDF'ler
+                        </li>
+                        <li data-view="dashboard" id="nav-favorites">
+                            <i data-lucide="star"></i> Favoriler
+                        </li>
+                        <li data-view="dashboard" id="nav-recent">
+                            <i data-lucide="clock"></i> Son Açılanlar
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <div class="section-header">
+                        <h3>Klasörler</h3>
+                        <button class="icon-button-small" id="add-folder-btn" title="Klasör Oluştur">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </div>
+                    <ul class="nav-links nav-folders" id="folder-list">
+                        <!-- Folders injected here -->
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <div class="section-header">
+                        <h3>Etiketler</h3>
+                        <button class="icon-button-small" id="add-tag-btn" title="Etiket Oluştur">
+                            <i data-lucide="hash"></i>
+                        </button>
+                    </div>
+                    <div class="tags-container" id="tag-list">
+                        <!-- Tags injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="menu-item" id="theme-toggle">
+                    <i data-lucide="moon"></i> <span id="theme-text">Karanlık Mod</span>
+                </button>
+                <div class="storage-info">
+                    <div class="storage-bar">
+                        <div class="storage-fill" id="storage-fill" style="width: 0%"></div>
+                    </div>
+                    <span id="storage-text">0 dosya yerel kaydedildi</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- --- MAIN CONTENT --- -->
+        <main id="main-content">
+            
+            <!-- --- DASHBOARD VIEW --- -->
+            <section id="view-dashboard" class="view-panel active">
+                <header class="app-bar">
+                    <div class="app-bar-left">
+                        <h2 id="dashboard-title">Tüm PDF'ler</h2>
+                    </div>
+                    
+                    <div class="app-bar-center">
+                        <div class="search-wrapper">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="global-search" placeholder="İsme göre ara... (Büyük/küçük harf duyarlı)">
+                        </div>
+                    </div>
+
+                    <div class="app-bar-right">
+                        <div class="view-toggles">
+                            <button class="icon-button active" id="view-grid" title="Izgara Görünümü">
+                                <i data-lucide="grid-3x3"></i>
+                            </button>
+                            <button class="icon-button" id="view-list" title="Liste Görünümü">
+                                <i data-lucide="list"></i>
+                            </button>
+                        </div>
+                        <label class="primary-btn" for="upload-input">
+                            <i data-lucide="upload"></i> PDF Yükle
+                        </label>
+                        <input type="file" id="upload-input" accept="application/pdf" multiple hidden>
+                    </div>
+                </header>
+
+                <div class="dashboard-content scrollable">
+                    <div id="pdf-grid" class="pdf-container grid-layout">
+                        <!-- PDF Cards injected here -->
+                        <div class="empty-state">
+                            <i data-lucide="file-text"></i>
+                            <h3>Henüz PDF Yok</h3>
+                            <p>Tarayıcınıza güvenle bir dosya yükleyin veya sürükleyip bırakın.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- --- PDF READER VIEW --- -->
+            <section id="view-reader" class="view-panel hidden">
+                <header class="app-bar reader-bar">
+                    <div class="app-bar-left">
+                        <button class="icon-button" id="back-to-dashboard" title="Geri">
+                            <i data-lucide="arrow-left"></i>
+                        </button>
+                        <h2 id="reader-title" class="truncate">Bir belge seçin</h2>
+                    </div>
+                    
+                    <div class="reader-toolbar">
+                        <button class="icon-button" id="reader-zoom-out" title="Uzaklaştır">
+                            <i data-lucide="zoom-out"></i>
+                        </button>
+                        <button class="ghost-btn" id="reader-zoom-reset" title="Genişliğe Sığdır" style="width: 60px; padding: 4px; font-size: 0.85rem;">100%</button>
+                        <button class="icon-button" id="reader-zoom-in" title="Yakınlaştır">
+                            <i data-lucide="zoom-in"></i>
+                        </button>
+
+                        <div class="divider"></div>
+
+                        <span class="page-counter">
+                            <input type="number" id="reader-page-input" value="1" min="1">
+                            <span>/</span>
+                            <span id="reader-page-total">1</span>
+                        </span>
+                    </div>
+
+                    <div class="app-bar-right">
+                        <button class="icon-button" id="reader-favorite" title="Favori">
+                            <i data-lucide="star"></i>
+                        </button>
+                        <button class="icon-button" id="reader-info" title="Detaylar">
+                            <i data-lucide="info"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="reader-content">
+                    <div class="pdf-scroll-container" id="pdf-viewer-container">
+                        <!-- PDF pages rendered here continuously -->
+                        <div class="loading-spinner hidden" id="reader-spinner"></div>
+                    </div>
+                    
+                    <!-- Side Info Panel (Metadata/Tags/Summary) -->
+                    <div class="reader-info-panel hidden" id="reader-info-panel">
+                        <h3>Belge Detayları</h3>
+                        <div class="form-group">
+                            <label>Dosya Adı</label>
+                            <input type="text" id="detail-filename" class="minimal-input">
+                        </div>
+                        <div class="form-group">
+                            <label>Klasör</label>
+                            <select id="detail-folder" class="minimal-select">
+                                <option value="">Yok</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Etiketler</label>
+                            <div id="detail-tags" class="tags-picker">
+                                <!-- Tags checklist injected here -->
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>İlerleme</label>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="detail-progress"></div>
+                            </div>
+                            <small id="detail-progress-text">0 / 0 sayfa okundu</small>
+                        </div>
+                        <button class="danger-btn" id="delete-pdf-btn">Belgeyi Sil</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal hidden" id="generic-modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Başlık</h3>
+            <div class="modal-body">
+                <input type="text" id="modal-input" class="full-input" placeholder="...">
+            </div>
+            <div class="modal-footer">
+                <button class="ghost-btn" id="modal-cancel">İptal</button>
+                <button class="primary-btn" id="modal-confirm">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bundled Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
